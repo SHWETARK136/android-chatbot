@@ -1,0 +1,6 @@
+{
+  "name": "BotCraft",
+  "description": "DIY WhatsApp-style chatbot auto-builder with AI flow generation, keyword auto-replies, and live test chats.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

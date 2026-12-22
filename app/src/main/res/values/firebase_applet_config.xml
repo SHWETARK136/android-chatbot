@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-botcraft-c75c78c3-b5e6-435b-a8b8-03b7bd8aa2e5</string>
+    <string name="recaptcha_site_key" translatable="false">6LdqeU4uAAAAAJeT47nf_HM0VfFh0yXRU_Y7-RL_</string>
+</resources>

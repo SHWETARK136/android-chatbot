@@ -1,0 +1,312 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidHexColor(color) {
+      return color is string && color.size() == 7 && color.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidBot(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.avatarEmoji is string && data.avatarEmoji.size() >= 1 && data.avatarEmoji.size() <= 16 &&
+             isValidHexColor(data.colorHex) &&
+             data.greetingMessage is string && data.greetingMessage.size() >= 1 && data.greetingMessage.size() <= 1000 &&
+             data.fallbackMessage is string && data.fallbackMessage.size() >= 1 && data.fallbackMessage.size() <= 1000 &&
+             data.systemPrompt is string && data.systemPrompt.size() <= 2500 &&
+             data.mode in ['HYBRID', 'RULES_ONLY', 'AI_ONLY'] &&
+             data.tone in ['FRIENDLY', 'PROFESSIONAL', 'PLAYFUL', 'CONCISE'] &&
+             data.active is bool &&
+             data.rules is list && data.rules.size() <= 40 &&
+             (data.rules.size() == 0 || data.rules[0] is map) &&
+             data.samplePrompts is list && data.samplePrompts.size() <= 8 &&
+             (data.samplePrompts.size() == 0 || data.samplePrompts[0] is string) &&
+             data.lastMessageText is string && data.lastMessageText.size() <= 500 &&
+             (!('lastMessageAt' in data) || isValidTimestamp(data.lastMessageAt)) &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 1000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data, userId, botId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.botId is string &&
+             data.botId == botId &&
+             data.sender in ['USER', 'BOT'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             data.source in ['USER_INPUT', 'RULE_MATCH', 'AI_REPLY', 'GREETING', 'FALLBACK'] &&
+             (!('matchedRuleName' in data) || (data.matchedRuleName is string && data.matchedRuleName.size() <= 100)) &&
+             data.quickReplies is list && data.quickReplies.size() <= 6 &&
+             (data.quickReplies.size() == 0 || data.quickReplies[0] is string) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 40 &&
+             data.statusMessage is string && data.statusMessage.size() <= 140 &&
+             isValidHexColor(data.colorHex) &&
+             data.online is bool &&
+             isValidTimestamp(data.lastSeenAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDirectChat(data) {
+      return data.participantIds is list &&
+             data.participantIds.size() == 2 &&
+             data.participantIds[0] is string && data.participantIds[0].size() >= 1 && data.participantIds[0].size() <= 128 &&
+             data.participantIds[1] is string && data.participantIds[1].size() >= 1 && data.participantIds[1].size() <= 128 &&
+             data.participantIds[0] != data.participantIds[1] &&
+             data.participantNames is map &&
+             data.participantHandles is map &&
+             data.participantColors is map &&
+             data.lastMessageText is string && data.lastMessageText.size() <= 500 &&
+             data.lastMessageSenderId is string && data.lastMessageSenderId.size() <= 128 &&
+             data.unreadFor is list && data.unreadFor.size() <= 2 &&
+             (data.unreadFor.size() == 0 || data.unreadFor[0] is string) &&
+             isValidTimestamp(data.lastMessageAt) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDirectMessage(data, chatId) {
+      return data.chatId is string &&
+             data.chatId == chatId &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+             data.participantIds is list && data.participantIds.size() == 2 &&
+             data.participantIds[0] is string && data.participantIds[1] is string &&
+             data.participantIds[0] != data.participantIds[1] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             data.messageKind in ['TEXT', 'AI_ASSISTED', 'BOT_SHARE'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAiSupportMessage(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.sender in ['USER', 'AI'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 6000 &&
+             data.quickReplies is list && data.quickReplies.size() <= 6 &&
+             (data.quickReplies.size() == 0 || data.quickReplies[0] is string) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // Discoverable non-PII public profiles for WhatsApp-style contact lookup (no email/phone stored)
+    match /publicProfiles/{userId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'handle', 'statusMessage',
+                         'colorHex', 'online', 'lastSeenAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'handle', 'statusMessage',
+                         'colorHex', 'online', 'lastSeenAt', 'updatedAt'
+                       ]) &&
+                       isValidPublicProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPublicProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'handle', 'statusMessage',
+                         'colorHex', 'online', 'lastSeenAt', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Person-to-person direct chats
+    match /directChats/{chatId} {
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+      allow get: if isSignedIn() && isValidId(chatId) && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       incoming().keys().hasAll([
+                         'participantIds', 'participantNames', 'participantHandles', 'participantColors',
+                         'lastMessageText', 'lastMessageSenderId', 'unreadFor',
+                         'lastMessageAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'participantIds', 'participantNames', 'participantHandles', 'participantColors',
+                         'lastMessageText', 'lastMessageSenderId', 'unreadFor',
+                         'lastMessageAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidDirectChat(incoming()) &&
+                       request.auth.uid in incoming().participantIds &&
+                       exists(/databases/$(database)/documents/publicProfiles/$(incoming().participantIds[0])) &&
+                       exists(/databases/$(database)/documents/publicProfiles/$(incoming().participantIds[1]));
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       isValidDirectChat(incoming()) &&
+                       request.auth.uid in existing().participantIds &&
+                       incoming().participantIds == existing().participantIds &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Update thread preview upon sending a message
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'lastMessageText', 'lastMessageSenderId', 'unreadFor',
+                           'lastMessageAt', 'participantNames', 'participantHandles',
+                           'participantColors', 'updatedAt'
+                         ]) ||
+                         // Action: Mark chat as read
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'unreadFor', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+        allow get: if isSignedIn() &&
+                      isValidId(chatId) &&
+                      isValidId(messageId) &&
+                      request.auth.uid in resource.data.participantIds;
+
+        allow create: if isSignedIn() &&
+                         isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'chatId', 'senderId', 'senderName', 'participantIds',
+                           'text', 'messageKind', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'chatId', 'senderId', 'senderName', 'participantIds',
+                           'text', 'messageKind', 'createdAt'
+                         ]) &&
+                         isValidDirectMessage(incoming(), chatId) &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().participantIds &&
+                         getAfter(/databases/$(database)/documents/directChats/$(chatId)).data.participantIds == incoming().participantIds;
+
+        allow update: if false;
+        allow delete: if isSignedIn() &&
+                         isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         existing().senderId == request.auth.uid;
+      }
+    }
+
+    // User-scoped chatbots & simulator conversations
+    match /users/{userId}/bots/{botId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(botId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(botId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'description', 'avatarEmoji', 'colorHex',
+                         'greetingMessage', 'fallbackMessage', 'systemPrompt', 'mode',
+                         'tone', 'active', 'rules', 'samplePrompts', 'lastMessageText',
+                         'messageCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'description', 'avatarEmoji', 'colorHex',
+                         'greetingMessage', 'fallbackMessage', 'systemPrompt', 'mode',
+                         'tone', 'active', 'rules', 'samplePrompts', 'lastMessageText',
+                         'lastMessageAt', 'messageCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidBot(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(botId) &&
+                       isValidBot(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'description', 'avatarEmoji', 'colorHex',
+                           'greetingMessage', 'fallbackMessage', 'systemPrompt',
+                           'mode', 'tone', 'active', 'rules', 'samplePrompts', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'lastMessageText', 'lastMessageAt', 'messageCount', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'active', 'mode', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(botId);
+
+      match /messages/{messageId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(botId) && isValidId(messageId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(botId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'botId', 'sender', 'text', 'source', 'quickReplies', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'botId', 'sender', 'text', 'source',
+                           'matchedRuleName', 'quickReplies', 'createdAt'
+                         ]) &&
+                         isValidMessage(incoming(), userId, botId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/bots/$(botId));
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(botId) && isValidId(messageId);
+      }
+    }
+
+    // Dedicated private Google AI Support chat per user
+    match /users/{userId}/aiSupportMessages/{messageId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(messageId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'sender', 'text', 'quickReplies', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'sender', 'text', 'quickReplies', 'createdAt'
+                       ]) &&
+                       isValidAiSupportMessage(incoming(), userId);
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+  }
+}

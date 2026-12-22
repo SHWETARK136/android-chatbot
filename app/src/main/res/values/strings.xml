@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">BotCraft</string>
+    <string name="tagline">DIY AI Chatbot Studio</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="tab_people">People</string>
+    <string name="tab_chats">Bots</string>
+    <string name="tab_builder">Auto-Build</string>
+    <string name="tab_templates">Templates</string>
+    <string name="search_bots_hint">Search your bots…</string>
+    <string name="search_people_hint">Search by name or @handle…</string>
+    <string name="auto_build_title">AI Bot Auto-Builder</string>
+    <string name="auto_build_cta">Auto-Build Chatbot</string>
+    <string name="message_hint">Type a message…</string>
+    <string name="save_and_chat">Save &amp; Open Chat</string>
+    <string name="edit_flow">Edit Flow</string>
+    <string name="add_rule">Add Rule</string>
+    <string name="suggest_rules_ai">AI Suggest Rules</string>
+    <string name="export_config">Export Config</string>
+    <string name="sign_out">Sign out</string>
+    <string name="empty_bots_title">Build your first chatbot</string>
+    <string name="empty_bots_subtitle">Describe any business or idea and let AI craft your WhatsApp-style auto-replies, buttons, and chat flow in seconds.</string>
+    <string name="ai_support_title">Google AI Support</string>
+    <string name="ai_support_subtitle">Ask anything, draft replies, or get bot-building help</string>
+    <string name="new_direct_chat">New Chat</string>
+</resources>

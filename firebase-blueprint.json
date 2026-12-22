@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "Bot": {
+      "title": "Bot",
+      "description": "A user-created DIY WhatsApp-style chatbot with auto-reply rules, AI persona prompt, and live stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "avatarEmoji": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "greetingMessage": { "type": "string" },
+        "fallbackMessage": { "type": "string" },
+        "systemPrompt": { "type": "string" },
+        "mode": { "type": "string", "enum": ["HYBRID", "RULES_ONLY", "AI_ONLY"] },
+        "tone": { "type": "string", "enum": ["FRIENDLY", "PROFESSIONAL", "PLAYFUL", "CONCISE"] },
+        "active": { "type": "boolean" },
+        "rules": { "type": "array" },
+        "samplePrompts": { "type": "array" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "description", "avatarEmoji", "colorHex", "greetingMessage", "fallbackMessage", "systemPrompt", "mode", "tone", "active", "rules", "samplePrompts", "lastMessageText", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "An immutable message inside a chatbot test conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "botId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["USER", "BOT"] },
+        "text": { "type": "string" },
+        "source": { "type": "string", "enum": ["USER_INPUT", "RULE_MATCH", "AI_REPLY", "GREETING", "FALLBACK"] },
+        "matchedRuleName": { "type": "string" },
+        "quickReplies": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "botId", "sender", "text", "source", "quickReplies", "createdAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII discoverable contact card for person-to-person messaging (no email or phone stored).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "handle": { "type": "string" },
+        "statusMessage": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "online": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "handle", "statusMessage", "colorHex", "online", "lastSeenAt", "updatedAt"]
+    },
+    "DirectChat": {
+      "title": "DirectChat",
+      "description": "A canonical 1-on-1 person-to-person conversation between two registered users.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "participantHandles": { "type": "object" },
+        "participantColors": { "type": "object" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageSenderId": { "type": "string" },
+        "unreadFor": { "type": "array" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "participantNames", "participantHandles", "participantColors", "lastMessageText", "lastMessageSenderId", "unreadFor", "lastMessageAt", "createdAt", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "An immutable person-to-person message with denormalized participantIds.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "text": { "type": "string" },
+        "messageKind": { "type": "string", "enum": ["TEXT", "AI_ASSISTED", "BOT_SHARE"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "senderId", "senderName", "participantIds", "text", "messageKind", "createdAt"]
+    },
+    "AiSupportMessage": {
+      "title": "AiSupportMessage",
+      "description": "A private message inside a user's dedicated Google AI Support chat.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["USER", "AI"] },
+        "text": { "type": "string" },
+        "quickReplies": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sender", "text", "quickReplies", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Discoverable non-PII user directory for starting person-to-person chats."
+    },
+    "/directChats/{chatId}": {
+      "schema": { "$ref": "#/entities/DirectChat" },
+      "description": "Two-participant direct chat threads."
+    },
+    "/directChats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Immutable person-to-person chat messages."
+    },
+    "/users/{userId}/bots/{botId}": {
+      "schema": { "$ref": "#/entities/Bot" },
+      "description": "User-owned DIY chatbots and their auto-reply rule flows."
+    },
+    "/users/{userId}/bots/{botId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User-owned conversation history for each chatbot simulator."
+    },
+    "/users/{userId}/aiSupportMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/AiSupportMessage" },
+      "description": "Private Google AI Support assistant conversation per user."
+    }
+  }
+}
